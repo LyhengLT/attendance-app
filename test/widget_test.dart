@@ -10,7 +10,8 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: Center(
-            child: StatusBadge(label: 'Late', color: Colors.amber, icon: Icons.timelapse),
+            child: StatusBadge(
+                label: 'Late', color: Colors.amber, bg: Color(0x33FFC107), icon: Icons.timelapse),
           ),
         ),
       ),

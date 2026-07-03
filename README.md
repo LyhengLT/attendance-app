@@ -32,10 +32,15 @@ supabase/
 
 ## 1. Supabase setup
 1. Create a project at supabase.com.
-2. SQL Editor → paste `supabase/schema.sql` → Run. This creates the
-   `profiles`, `attendance_logs`, `leave_requests` tables, RLS policies
-   (employees see only their own rows; admins see all), an auto-profile
-   trigger on sign-up, and enables realtime.
+2. SQL Editor → run **both** files, in order:
+   1. `supabase/schema.sql` — creates the `profiles`, `attendance_logs`,
+      `leave_requests` tables, RLS policies (employees see only their own rows;
+      admins see all), an auto-profile trigger on sign-up, and enables realtime.
+   2. `supabase/schema_v2_upgrade.sql` — **required by the current app**. Adds
+      office/remote mode + break tracking + location to attendance, the profile
+      fields (avatar/position/phone), and the generalized `requests` table used
+      by the Request Hub. The app will error on check-in and the Requests tab
+      without it.
 3. Authentication → Users → add a few users (or use the app). Then promote one:
    ```sql
    update public.profiles set role='admin', full_name='Admin User',
@@ -63,8 +68,23 @@ supabase/
 ## 3. Run
 ```bash
 flutter pub get
-flutter run            # add --dart-define flags if not hardcoding keys
+flutter run                       # pick a connected device
+flutter run -d chrome             # web (no emulator needed)
 ```
+Add `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...` if you
+are not hardcoding keys in `lib/core/supabase_config.dart`.
+
+> **Platforms:** the repo ships `android/`, `ios/` and `web/`. To target a
+> desktop, scaffold it once with e.g. `flutter create --platforms=windows .`
+
+### First run — creating the first admin
+The app has no seeded users. Sign up once in the app (email/password), then in
+Supabase SQL Editor promote that account:
+```sql
+update public.profiles set role='admin', full_name='Admin User',
+  department='Management' where email='you@example.com';
+```
+Sign out/in and the role guard routes you to the admin dashboard.
 
 ## Key business logic
 - **Late threshold:** check-in after **09:00 device-local** → status `late`,
