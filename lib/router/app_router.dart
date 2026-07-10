@@ -45,7 +45,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!loggedIn) return goingToLogin ? null : '/login';
 
       final profile = ref.read(profileProvider).valueOrNull;
-      if (profile == null) return atSplash ? null : '/';
+      // Profile may be transiently null while reloading (e.g. after a profile
+      // update invalidates it). Don't yank the navigation stack — just stay.
+      if (profile == null) return null;
       final isAdmin = profile.isAdmin;
 
       if (goingToLogin || atSplash) return isAdmin ? '/admin' : '/dashboard';

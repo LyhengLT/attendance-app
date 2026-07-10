@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/constants.dart';
@@ -98,9 +101,9 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: const Eyebrow('Settings'),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 22),
+              child: Eyebrow('Settings'),
             ),
             const SizedBox(height: 10),
             ...items.map((it) => Padding(
@@ -140,9 +143,9 @@ class ProfileScreen extends ConsumerWidget {
                   await ref.read(socialAuthProvider).signOut();
                   await ref.read(authControllerProvider).signOut();
                 },
-                child: Row(
+                child: const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
+                  children: [
                     Icon(Icons.logout, color: AppColors.red, size: 20),
                     SizedBox(width: 10),
                     Text('Log Out', style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w800)),
@@ -172,52 +175,204 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   void _editDialog(BuildContext context, WidgetRef ref) {
-    final p = ref.read(profileProvider).valueOrNull;
-    final name = TextEditingController(text: p?.fullName ?? '');
-    final phone = TextEditingController(text: p?.phone ?? '');
-    final position = TextEditingController(text: p?.position ?? '');
-    final avatar = TextEditingController(text: p?.avatarUrl ?? '');
-
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.lg)),
-        title: const Text('Edit Profile', style: TextStyle(fontWeight: FontWeight.w800)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name')),
-              const SizedBox(height: 10),
-              TextField(controller: position, decoration: const InputDecoration(labelText: 'Position')),
-              const SizedBox(height: 10),
-              TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone')),
-              const SizedBox(height: 10),
-              TextField(controller: avatar, decoration: const InputDecoration(labelText: 'Avatar image URL')),
-            ],
-          ),
+      isScrollControlled: true,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _EditProfileSheet(),
+    );
+  }
+}
+
+/// Modern edit-profile bottom sheet with a tap-to-change photo.
+class _EditProfileSheet extends ConsumerStatefulWidget {
+  const _EditProfileSheet();
+  @override
+  ConsumerState<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
+  late final TextEditingController _name;
+  late final TextEditingController _position;
+  late final TextEditingController _phone;
+  String? _avatarUrl;
+  Uint8List? _pickedBytes;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = ref.read(profileProvider).valueOrNull;
+    _name = TextEditingController(text: p?.fullName ?? '');
+    _position = TextEditingController(text: p?.position ?? '');
+    _phone = TextEditingController(text: p?.phone ?? '');
+    _avatarUrl = p?.avatarUrl;
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _position.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+          source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      setState(() => _pickedBytes = bytes);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Photo: $e'), backgroundColor: AppColors.red));
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      final ctrl = ref.read(profileControllerProvider);
+      String? newUrl;
+      if (_pickedBytes != null) {
+        newUrl = await ctrl.uploadAvatar(_pickedBytes!);
+      }
+      await ctrl.update(
+        fullName: _name.text.trim(),
+        position: _position.text.trim(),
+        phone: _phone.text.trim(),
+        avatarUrl: newUrl,
+      );
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated ✓')));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('$e'), backgroundColor: AppColors.red));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final hasImg = _pickedBytes != null || (_avatarUrl?.isNotEmpty ?? false);
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(R.xl)),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
-            onPressed: () async {
-              await ref.read(profileControllerProvider).update(
-                    fullName: name.text.trim(),
-                    phone: phone.text.trim(),
-                    position: position.text.trim(),
-                    avatarUrl: avatar.text.trim(),
-                  );
-              if (context.mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated ✓')));
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44, height: 4,
+                margin: const EdgeInsets.only(bottom: 18),
+                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(4)),
+              ),
+            ),
+            const Text('Edit Profile',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.text)),
+            const SizedBox(height: 20),
+            // Tappable avatar with camera badge
+            Center(
+              child: GestureDetector(
+                onTap: _busy ? null : _pickPhoto,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 104, height: 104,
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.primarySoft, width: 4),
+                        image: _pickedBytes != null
+                            ? DecorationImage(image: MemoryImage(_pickedBytes!), fit: BoxFit.cover)
+                            : (_avatarUrl?.isNotEmpty ?? false)
+                                ? DecorationImage(image: NetworkImage(_avatarUrl!), fit: BoxFit.cover)
+                                : null,
+                      ),
+                      child: hasImg ? null : const Icon(Icons.person, size: 40, color: AppColors.primary),
+                    ),
+                    Positioned(
+                      right: -2, bottom: -2,
+                      child: Container(
+                        width: 34, height: 34,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                        child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: _busy ? null : _pickPhoto,
+                child: const Text('Change Photo', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            _label('Full Name'),
+            TextField(controller: _name, decoration: const InputDecoration(hintText: 'Your name')),
+            const SizedBox(height: 14),
+            _label('Position'),
+            TextField(controller: _position, decoration: const InputDecoration(hintText: 'e.g. Developer')),
+            const SizedBox(height: 14),
+            _label('Phone'),
+            TextField(controller: _phone, keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(hintText: 'Phone number')),
+            const SizedBox(height: 22),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _busy ? null : () => Navigator.of(context, rootNavigator: true).pop(),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    foregroundColor: AppColors.textSubtle,
+                    side: const BorderSide(color: AppColors.border),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+                  ),
+                  child: const Text('Cancel'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: ElevatedButton(
+                  onPressed: _busy ? null : _save,
+                  child: _busy
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Save Changes'),
+                ),
+              ),
+            ]),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _label(String t) => Padding(
+        padding: const EdgeInsets.only(bottom: 6, left: 2),
+        child: Eyebrow(t),
+      );
 }

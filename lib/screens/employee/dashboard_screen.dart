@@ -8,12 +8,10 @@ import '../../core/constants.dart';
 import '../../models/attendance_log.dart';
 import '../../providers/attendance_provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/social_auth_provider.dart';
+import '../../providers/location_provider.dart';
 import '../../widgets/digital_clock.dart';
 import '../../widgets/glass_card.dart';
 import 'late_reason_sheet.dart';
-
-const _kLocation = 'Office HQ - Zone A';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -45,9 +43,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), backgroundColor: bg));
   }
 
+  void _openCalendar() {
+    final logs = ref.read(attendanceHistoryProvider).valueOrNull ?? const [];
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      builder: (_) => _CalendarSheet(logs: logs),
+    );
+  }
+
   Future<void> _checkIn(String mode) async {
     setState(() => _busy = true);
     try {
+      // Capture real location (best-effort — don't block check-in if it fails).
+      String location = 'Location unavailable';
+      bool verified = false;
+      try {
+        final loc = await ref.read(locationServiceProvider).current();
+        location = loc.place;
+        verified = loc.verified;
+      } catch (e) {
+        _snack('Location: $e', bg: AppColors.amber);
+      }
+
       String? reason;
       if (AttendanceController.isLateNow) {
         reason = await showLateReasonSheet(context);
@@ -56,7 +74,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           return;
         }
       }
-      await ref.read(attendanceControllerProvider).checkIn(mode: mode, lateReason: reason, location: _kLocation);
+      final tag = verified ? '$location ✓' : location;
+      await ref.read(attendanceControllerProvider).checkIn(mode: mode, lateReason: reason, location: tag);
       _snack(mode == 'remote' ? 'Checked in — Remote ✓' : 'Checked in — Office ✓', bg: AppColors.green);
     } catch (e) {
       _snack(e.toString(), bg: AppColors.red);
@@ -128,22 +147,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Sign out',
-                    onPressed: () async {
-                      await ref.read(socialAuthProvider).signOut();
-                      await ref.read(authControllerProvider).signOut();
-                    },
-                    icon: const Icon(Icons.logout, color: AppColors.textMuted),
+                  GestureDetector(
+                    onTap: _openCalendar,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(R.sm),
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: AppColors.cardShadow,
+                      ),
+                      child: const Icon(Icons.calendar_today_outlined, color: AppColors.textSubtle, size: 20),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 22),
               // Clock card
-              GlassCard(
+              const GlassCard(
                 radius: R.xl,
-                padding: const EdgeInsets.symmetric(vertical: 30),
-                child: const Center(child: DigitalClock()),
+                padding: EdgeInsets.symmetric(vertical: 30),
+                child: Center(child: DigitalClock()),
               ).animate().fadeIn(duration: 300.ms),
               const SizedBox(height: 22),
               // Action area
@@ -156,42 +181,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Eyebrow('Summary & Status'),
+                  const Eyebrow('Summary & Status'),
                   Row(children: [
                     Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle)),
                     const SizedBox(width: 6),
-                    Eyebrow('Live Tracking', color: AppColors.textSubtle),
+                    const Eyebrow('Live Tracking', color: AppColors.textSubtle),
                   ]),
                 ],
               ),
               const SizedBox(height: 12),
-              GlassCard(
-                padding: const EdgeInsets.all(16),
-                radius: R.md,
-                child: Row(children: [
-                  const IconChip(icon: Icons.location_on_outlined, color: AppColors.primary, bg: AppColors.primarySoft),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Eyebrow('Verified Location'),
-                        const SizedBox(height: 2),
-                        Text(active?.location ?? (active != null ? _kLocation : 'Not checked in'),
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text)),
-                      ],
-                    ),
-                  ),
-                ]),
-              ),
+              _locationCard(active),
               const SizedBox(height: 12),
               Row(children: [
                 _stat('Work', _fmtH(active?.worked), Icons.timer_outlined, AppColors.primary, AppColors.primarySoft),
                 const SizedBox(width: 12),
-                _stat('Break', _fmtBreak(active), Icons.coffee_outlined, AppColors.purple, AppColors.purpleSoft),
+                _stat('Overtime', _fmtOvertime(active?.worked), Icons.trending_up, AppColors.amber, AppColors.amberSoft),
                 const SizedBox(width: 12),
-                _stat('Mode', active == null ? '—' : (active.isRemote ? 'Remote' : 'Office'),
-                    Icons.work_outline, AppColors.amber, AppColors.amberSoft),
+                _stat('Break', _fmtBreak(active), Icons.coffee_outlined, AppColors.purple, AppColors.purpleSoft),
               ]),
             ],
           ),
@@ -238,6 +244,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       onTap: onTap,
       child: Container(
         height: 184,
+        clipBehavior: Clip.antiAlias,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: filled ? AppColors.primary : AppColors.surface,
@@ -247,23 +254,36 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.25), blurRadius: 24, offset: const Offset(0, 12))]
               : AppColors.cardShadow,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            IconChip(
-              icon: icon,
-              color: filled ? Colors.white : AppColors.primary,
-              bg: filled ? Colors.white.withValues(alpha: 0.2) : AppColors.primarySoft,
+            // Faint watermark icon in the corner (matches Figma).
+            Positioned(
+              top: -12,
+              right: -14,
+              child: Icon(icon,
+                  size: 92,
+                  color: (filled ? Colors.white : AppColors.primary).withValues(alpha: 0.10)),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 18, height: 1.1, fontWeight: FontWeight.w800, color: filled ? Colors.white : AppColors.text)),
-                const SizedBox(height: 4),
-                Eyebrow(sub, color: filled ? Colors.white.withValues(alpha: 0.7) : AppColors.textMuted),
+                IconChip(
+                  icon: icon,
+                  color: filled ? Colors.white : AppColors.primary,
+                  bg: filled ? Colors.white.withValues(alpha: 0.2) : AppColors.primarySoft,
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: TextStyle(
+                            fontSize: 18, height: 1.1, fontWeight: FontWeight.w800, color: filled ? Colors.white : AppColors.text)),
+                    const SizedBox(height: 4),
+                    Eyebrow(sub, color: filled ? Colors.white.withValues(alpha: 0.7) : AppColors.textMuted),
+                  ],
+                ),
               ],
             ),
           ],
@@ -368,10 +388,62 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
+  // Location card: stored place when checked in, else live GPS + verify badge.
+  Widget _locationCard(AttendanceLog? active) {
+    Widget row(IconData icon, String label, Widget trailing) => GlassCard(
+          padding: const EdgeInsets.all(16),
+          radius: R.md,
+          child: Row(children: [
+            const IconChip(icon: Icons.location_on_outlined, color: AppColors.primary, bg: AppColors.primarySoft),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Eyebrow('Verified Location'),
+                  const SizedBox(height: 2),
+                  Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.text)),
+                ],
+              ),
+            ),
+            trailing,
+          ]),
+        );
+
+    if (active != null) {
+      final place = active.location ?? 'Unknown';
+      final verified = place.endsWith('✓');
+      return row(Icons.location_on_outlined, place.replaceAll(' ✓', ''),
+          verified ? StatusBadgePill(text: 'Verified', color: AppColors.green) : const SizedBox.shrink());
+    }
+
+    final locAsync = ref.watch(currentLocationProvider);
+    return locAsync.when(
+      loading: () => row(Icons.location_searching, 'Detecting…',
+          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))),
+      error: (e, _) => GestureDetector(
+        onTap: () => ref.invalidate(currentLocationProvider),
+        child: row(Icons.location_off_outlined, 'Tap to enable location',
+            const Icon(Icons.refresh, size: 18, color: AppColors.textMuted)),
+      ),
+      data: (r) => row(Icons.location_on_outlined, r.place,
+          StatusBadgePill(text: r.verified ? 'Verified' : 'Outside', color: r.verified ? AppColors.green : AppColors.amber)),
+    );
+  }
+
   String _fmtH(Duration? d) {
     if (d == null || d.isNegative) return '0.0h';
     final h = d.inMinutes / 60.0;
     return '${h.toStringAsFixed(1)}h';
+  }
+
+  // Overtime = worked beyond a standard 8h day.
+  String _fmtOvertime(Duration? d) {
+    if (d == null) return '0.0h';
+    final over = d.inMinutes - 8 * 60;
+    if (over <= 0) return '0.0h';
+    return '${(over / 60.0).toStringAsFixed(1)}h';
   }
 
   String _fmtBreak(AttendanceLog? log) {
@@ -437,5 +509,127 @@ class StatusBadgePill extends StatelessWidget {
         decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
         child: Text(text.toUpperCase(),
             style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8)),
+      );
+}
+
+/// Monthly summary modal (present/late) — matches the Figma calendar sheet.
+class _CalendarSheet extends StatelessWidget {
+  final List<AttendanceLog> logs;
+  const _CalendarSheet({required this.logs});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final first = DateTime(now.year, now.month, 1);
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    final leadingBlanks = first.weekday % 7; // Sun=0
+
+    // Map day-of-month -> status for this month.
+    final status = <int, String>{};
+    for (final l in logs) {
+      if (l.checkIn.year == now.year && l.checkIn.month == now.month) {
+        status[l.checkIn.day] = l.isLate ? 'late' : 'present';
+      }
+    }
+    final presentCount = status.values.where((s) => s == 'present').length;
+    final lateCount = status.values.where((s) => s == 'late').length;
+
+    final cells = <Widget>[];
+    for (var i = 0; i < leadingBlanks; i++) cells.add(const SizedBox());
+    for (var d = 1; d <= daysInMonth; d++) {
+      final s = status[d];
+      final isToday = d == now.day;
+      Color bg = Colors.transparent, fg = AppColors.textSubtle;
+      if (isToday) {
+        bg = AppColors.primary;
+        fg = Colors.white;
+      } else if (s == 'present') {
+        bg = AppColors.greenSoft;
+        fg = AppColors.green;
+      } else if (s == 'late') {
+        bg = AppColors.amberSoft;
+        fg = AppColors.amber;
+      }
+      cells.add(Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        child: Text('$d', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg)),
+      ));
+    }
+
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.xl)),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(DateFormat('MMMM yyyy').format(now),
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.text)),
+                    const SizedBox(height: 2),
+                    const Eyebrow('Monthly Summary'),
+                  ],
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close, color: AppColors.textSubtle),
+                  style: IconButton.styleFrom(backgroundColor: const Color(0xFFF1F3F6)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+                  .map((d) => Expanded(
+                        child: Center(
+                          child: Text(d,
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppColors.textMuted)),
+                        ),
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 8),
+            GridView.count(
+              crossAxisCount: 7,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 6,
+              children: cells,
+            ),
+            const SizedBox(height: 18),
+            Row(children: [
+              _summary('Present', '$presentCount Days', AppColors.green),
+              const SizedBox(width: 12),
+              _summary('Late', '$lateCount Days', AppColors.amber),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _summary(String label, String value, Color color) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: const Color(0xFFF7F8FA), borderRadius: BorderRadius.circular(R.md), border: Border.all(color: AppColors.border)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Eyebrow(label),
+              const SizedBox(height: 4),
+              Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+            ],
+          ),
+        ),
       );
 }

@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used to verify you are at the office when you check in.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo from your library to use as your profile picture.</string>
 	<key>CFBundleDisplayName</key>
 	<string>Mindease Attendance</string>
 	<key>CFBundleExecutable</key>
@@ -65,6 +69,29 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<!-- Google Sign-In: client id + URL scheme (REVERSED_CLIENT_ID) -->
+	<key>GIDClientID</key>
+	<string>935733278291-9bgvf15j0pb4jldstr3mcm4urhghte34.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.935733278291-9bgvf15j0pb4jldstr3mcm4urhghte34</string>
+			</array>
+		</dict>
+		<!-- Supabase OAuth deep-link redirect -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.example.mindeaseattendance</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

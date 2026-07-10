@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mindease_attendance/core/constants.dart';
 import 'package:mindease_attendance/widgets/status_badge.dart';
 import 'package:mindease_attendance/providers/attendance_provider.dart';
 
@@ -10,7 +11,7 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: Center(
-            child: StatusBadge(label: 'Late', color: Colors.amber, icon: Icons.timelapse),
+            child: StatusBadge(label: 'Late', color: AppColors.amber, bg: AppColors.amberSoft, icon: Icons.timelapse),
           ),
         ),
       ),

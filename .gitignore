@@ -16,3 +16,4 @@ lib/core/firebase_options.dart   # regenerate with `flutterfire configure`
 android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 .env
+.DS_Store

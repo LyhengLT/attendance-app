@@ -1,10 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/constants.dart';
 import 'auth_provider.dart';
 
-/// Updates the current user's profile fields.
+/// Updates the current user's profile fields + avatar upload.
 class ProfileController {
   ProfileController(this._ref);
   final Ref _ref;
@@ -19,10 +21,23 @@ class ProfileController {
     if (avatarUrl != null) data['avatar_url'] = avatarUrl;
     if (data.isEmpty) return;
     await _client.from(AppConstants.tProfiles).update(data).eq('id', uid);
-    ref_invalidate();
+    _ref.invalidate(profileProvider);
   }
 
-  void ref_invalidate() => _ref.invalidate(profileProvider);
+  /// Uploads picked image bytes to the public `avatars` bucket and returns the
+  /// public URL. Requires an `avatars` storage bucket (see schema_v2 SQL).
+  Future<String> uploadAvatar(Uint8List bytes, {String ext = 'jpg'}) async {
+    final uid = _client.auth.currentUser!.id;
+    final path = '$uid/avatar.$ext';
+    await _client.storage.from('avatars').uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
+        );
+    // Cache-bust so the new image shows immediately.
+    final url = _client.storage.from('avatars').getPublicUrl(path);
+    return '$url?v=${DateTime.now().millisecondsSinceEpoch}';
+  }
 }
 
 final profileControllerProvider = Provider<ProfileController>((ref) => ProfileController(ref));

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -40,9 +39,9 @@ class RequestHubScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
             children: [
-              Row(
+              const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
+                children: [
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -90,7 +89,7 @@ class RequestHubScreen extends ConsumerWidget {
                     .toList(),
               ),
               const SizedBox(height: 24),
-              Eyebrow('Submitted Requests'),
+              const Eyebrow('Submitted Requests'),
               const SizedBox(height: 12),
               requests.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -286,7 +285,7 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
         todayDecoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.3), shape: BoxShape.circle),
         rangeStartDecoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
         rangeEndDecoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-        withinRangeDecoration: BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
+        withinRangeDecoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
         rangeHighlightColor: AppColors.primarySoft,
       ),
       onRangeSelected: (s, e, f) => setState(() {

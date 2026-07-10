@@ -70,3 +70,26 @@ select user_id, type,
        notes, start_date, end_date, status, admin_note, created_at
 from public.leave_requests
 on conflict do nothing;
+
+-- =====================================================================
+--  AVATARS storage bucket (for Edit Profile → tap-to-change photo)
+--  Public read; each user can write only their own <uid>/ folder.
+-- =====================================================================
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do nothing;
+
+drop policy if exists "avatars public read" on storage.objects;
+create policy "avatars public read"
+  on storage.objects for select
+  using (bucket_id = 'avatars');
+
+drop policy if exists "avatars owner write" on storage.objects;
+create policy "avatars owner write"
+  on storage.objects for insert
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "avatars owner update" on storage.objects;
+create policy "avatars owner update"
+  on storage.objects for update
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);

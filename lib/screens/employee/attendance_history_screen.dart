@@ -39,19 +39,19 @@ class _State extends ConsumerState<AttendanceHistoryScreen> {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
                 children: [
-                  Row(
+                  const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text('Activity Logs',
                               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.text)),
                           SizedBox(height: 2),
                           Eyebrow('Track your performance'),
                         ],
                       ),
-                      const IconChip(icon: Icons.download_outlined, color: AppColors.primary, bg: AppColors.primarySoft),
+                      IconChip(icon: Icons.download_outlined, color: AppColors.primary, bg: AppColors.primarySoft),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -94,7 +94,7 @@ class _State extends ConsumerState<AttendanceHistoryScreen> {
                     _statCard('Avg.', '${avg.toStringAsFixed(1)}h', Icons.schedule, AppColors.amber, AppColors.amberSoft),
                   ]),
                   const SizedBox(height: 22),
-                  Eyebrow('Daily Records'),
+                  const Eyebrow('Daily Records'),
                   const SizedBox(height: 12),
                   if (logs.isEmpty)
                     const Padding(
@@ -138,53 +138,74 @@ class _State extends ConsumerState<AttendanceHistoryScreen> {
     );
   }
 
+  // Figma timeline row: date badge (MMM / dd) + "in — out" + duration & type dots.
   Widget _row(AttendanceLog log) {
     final inT = DateFormat('hh:mm a').format(log.checkIn);
     final outT = log.checkOut == null ? '--:--' : DateFormat('hh:mm a').format(log.checkOut!);
-    final dur = log.checkOut == null ? 'In progress' : '${(log.worked.inMinutes / 60).floor()}h ${(log.worked.inMinutes % 60)}m';
+    final dur = log.checkOut == null ? 'In progress' : '${(log.worked.inMinutes / 60).floor()}h ${(log.worked.inMinutes % 60).toString().padLeft(2, '0')}m';
+    final absent = log.status == 'absent';
+    final dot = log.isLate ? AppColors.amber : (absent ? AppColors.red : AppColors.green);
+
     return GlassCard(
       padding: const EdgeInsets.all(16),
-      radius: R.md,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      radius: R.lg,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(DateFormat('EEE, MMM d').format(log.checkIn),
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.text)),
-                  const SizedBox(height: 2),
-                  Text(log.isRemote ? 'Remote' : 'Office',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-                ],
-              ),
-              const Spacer(),
-              StatusBadge.attendance(log.status),
-            ],
+          // Date badge
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: absent ? AppColors.redSoft : const Color(0xFFF3F5F8),
+              borderRadius: BorderRadius.circular(R.sm),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(DateFormat('MMM').format(log.checkIn).toUpperCase(),
+                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, height: 1, letterSpacing: 0.3, color: absent ? AppColors.red : AppColors.textMuted)),
+                const SizedBox(height: 3),
+                Text(DateFormat('dd').format(log.checkIn),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1, color: absent ? AppColors.red : AppColors.text)),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          Row(children: [
-            _time(Icons.login, 'In', inT, AppColors.green, AppColors.greenSoft),
-            const SizedBox(width: 10),
-            _time(Icons.logout, 'Out', outT, AppColors.primary, AppColors.primarySoft),
-            const SizedBox(width: 10),
-            _time(Icons.timelapse, 'Total', dur, AppColors.amber, AppColors.amberSoft),
-          ]),
-          if (log.lateReason != null && log.lateReason!.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              const Icon(Icons.info_outline, size: 14, color: AppColors.amber),
-              const SizedBox(width: 6),
-              Expanded(child: Text(log.lateReason!, style: const TextStyle(fontSize: 12, color: AppColors.textSubtle))),
-            ]),
-          ],
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Flexible(
+                    child: Text('$inT — $outT',
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.text)),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(width: 6, height: 6, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                ]),
+                const SizedBox(height: 6),
+                Row(children: [
+                  const Icon(Icons.schedule, size: 12, color: AppColors.textMuted),
+                  const SizedBox(width: 4),
+                  Text(dur.toUpperCase(),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: AppColors.textMuted)),
+                  const SizedBox(width: 12),
+                  Container(width: 4, height: 4, decoration: BoxDecoration(color: log.isRemote ? AppColors.indigo : AppColors.primary, shape: BoxShape.circle)),
+                  const SizedBox(width: 5),
+                  Text((log.isRemote ? 'Remote' : 'Office').toUpperCase(),
+                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.5, color: AppColors.textMuted)),
+                ]),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right, color: AppColors.textMuted),
         ],
       ),
     );
   }
 
+  // ignore: unused_element
   Widget _time(IconData icon, String label, String value, Color color, Color bg) {
     return Expanded(
       child: Container(

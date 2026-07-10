@@ -77,17 +77,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 24, offset: const Offset(0, 10)),
-                        ],
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 24, offset: const Offset(0, 10)),
+                          ],
+                        ),
+                        child: const Icon(Icons.fingerprint, color: Colors.white, size: 34),
                       ),
-                      child: const Icon(Icons.fingerprint, color: Colors.white, size: 34),
                     ),
                     const SizedBox(height: 22),
                     Text(_isRegister ? 'Create Account' : 'Attendance Pro',
@@ -119,10 +122,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         validator: (v) => (v == null || v.length < 6) ? 'Min 6 characters' : null),
                     if (!_isRegister) ...[
                       const SizedBox(height: 12),
-                      Row(
+                      const Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Remember me', style: TextStyle(color: AppColors.textSubtle, fontSize: 13)),
+                          Text('Remember me', style: TextStyle(color: AppColors.textSubtle, fontSize: 13)),
                           Text('Forgot Password?',
                               style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 13)),
                         ],
@@ -143,14 +146,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                     ),
                     const SizedBox(height: 24),
-                    Row(children: [
-                      const Expanded(child: Divider(color: AppColors.border)),
+                    const Row(children: [
+                      Expanded(child: Divider(color: AppColors.border)),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: EdgeInsets.symmetric(horizontal: 12),
                         child: Text('OR CONTINUE WITH',
                             style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
                       ),
-                      const Expanded(child: Divider(color: AppColors.border)),
+                      Expanded(child: Divider(color: AppColors.border)),
                     ]),
                     const SizedBox(height: 18),
                     Row(children: [
@@ -160,7 +163,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       const SizedBox(width: 14),
                       Expanded(
-                        child: _social('Apple ID', Icons.apple,
+                        child: _social('Facebook', Icons.facebook,
                             onTap: _loading ? null : () => _run(ref.read(socialAuthProvider).signInWithFacebook)),
                       ),
                     ]),

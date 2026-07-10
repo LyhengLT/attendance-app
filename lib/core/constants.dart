@@ -10,6 +10,13 @@ class AppConstants {
   static const String tProfiles = 'profiles';
   static const String tAttendance = 'attendance_logs';
   static const String tRequests = 'requests';
+
+  // Office geofence for "Verified" check-in.
+  // EDIT these to your real office coordinates (right-click a spot in Google
+  // Maps -> the numbers are lat, lng). Default: Phnom Penh city centre.
+  static const double officeLat = 11.556400;
+  static const double officeLng = 104.928200;
+  static const double officeRadiusMeters = 300; // within this = verified
 }
 
 /// "Attendance Pro" light design system — iOS-style, blue accent.
