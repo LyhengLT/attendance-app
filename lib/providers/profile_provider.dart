@@ -12,13 +12,34 @@ class ProfileController {
   final Ref _ref;
   SupabaseClient get _client => _ref.read(supabaseProvider);
 
-  Future<void> update({String? fullName, String? phone, String? position, String? avatarUrl}) async {
+  Future<void> update({
+    String? fullName,
+    String? phone,
+    String? position,
+    String? avatarUrl,
+    String? department,
+    String? gender,
+    String? dateOfBirth, // ISO yyyy-MM-dd
+    String? address,
+    String? bio,
+    String? employmentType,
+    String? workLocation,
+    String? manager,
+  }) async {
     final uid = _client.auth.currentUser!.id;
     final data = <String, dynamic>{};
     if (fullName != null) data['full_name'] = fullName;
     if (phone != null) data['phone'] = phone;
     if (position != null) data['position'] = position;
     if (avatarUrl != null) data['avatar_url'] = avatarUrl;
+    if (department != null) data['department'] = department;
+    if (gender != null) data['gender'] = gender;
+    if (dateOfBirth != null) data['date_of_birth'] = dateOfBirth.isEmpty ? null : dateOfBirth;
+    if (address != null) data['address'] = address;
+    if (bio != null) data['bio'] = bio;
+    if (employmentType != null) data['employment_type'] = employmentType;
+    if (workLocation != null) data['work_location'] = workLocation;
+    if (manager != null) data['manager'] = manager;
     if (data.isEmpty) return;
     await _client.from(AppConstants.tProfiles).update(data).eq('id', uid);
     _ref.invalidate(profileProvider);

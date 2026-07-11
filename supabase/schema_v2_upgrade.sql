@@ -93,3 +93,14 @@ drop policy if exists "avatars owner update" on storage.objects;
 create policy "avatars owner update"
   on storage.objects for update
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- =====================================================================
+--  Personal + employment profile fields (Profile sheets)
+-- =====================================================================
+alter table public.profiles add column if not exists gender          text;
+alter table public.profiles add column if not exists date_of_birth   date;
+alter table public.profiles add column if not exists address         text;
+alter table public.profiles add column if not exists bio             text;
+alter table public.profiles add column if not exists employment_type text;
+alter table public.profiles add column if not exists work_location   text;
+alter table public.profiles add column if not exists manager         text;

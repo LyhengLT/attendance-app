@@ -78,8 +78,10 @@ begin
   insert into public.profiles (id, email, full_name, role, department)
   values (
     new.id,
-    new.email,
-    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    -- Anonymous (guest) users have no email; synthesize one so the NOT NULL
+    -- constraint is satisfied.
+    coalesce(new.email, 'guest-' || new.id || '@guest.local'),
+    coalesce(nullif(new.raw_user_meta_data->>'full_name', ''), 'Guest User'),
     coalesce(new.raw_user_meta_data->>'role', 'employee'),
     new.raw_user_meta_data->>'department'
   )
