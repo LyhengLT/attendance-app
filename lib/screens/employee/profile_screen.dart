@@ -461,7 +461,7 @@ class _NotificationsSheetState extends State<_NotificationsSheet> {
             Text(sub, style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
           ]),
         ),
-        Switch(value: value, activeColor: AppColors.primary, onChanged: onChanged),
+        Switch(value: value, activeThumbColor: AppColors.primary, onChanged: onChanged),
       ]),
     );
   }
@@ -514,7 +514,7 @@ class _SecuritySheetState extends ConsumerState<_SecuritySheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            IconChip(icon: Icons.fingerprint, color: AppColors.green, bg: AppColors.greenSoft, size: 42),
+            const IconChip(icon: Icons.fingerprint, color: AppColors.green, bg: AppColors.greenSoft, size: 42),
             const SizedBox(width: 12),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -522,7 +522,7 @@ class _SecuritySheetState extends ConsumerState<_SecuritySheet> {
                 Text('Use Face ID / fingerprint to open the app', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
               ]),
             ),
-            Switch(value: _biometric, activeColor: AppColors.primary, onChanged: (v) => setState(() => _biometric = v)),
+            Switch(value: _biometric, activeThumbColor: AppColors.primary, onChanged: (v) => setState(() => _biometric = v)),
           ]),
           const Divider(height: 26, color: AppColors.border),
           const Eyebrow('Change Password'),
@@ -578,10 +578,10 @@ class _SupportSheet extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(R.md)),
-            child: Row(children: [
+            child: const Row(children: [
               IconChip(icon: Icons.mail_outline, color: AppColors.primary, bg: Colors.white, size: 42),
-              const SizedBox(width: 12),
-              const Expanded(
+              SizedBox(width: 12),
+              Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Contact your admin', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.text)),
                   Text('support@attendancepro.app', style: TextStyle(fontSize: 12.5, color: AppColors.primary, fontWeight: FontWeight.w600)),

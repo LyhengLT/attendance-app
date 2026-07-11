@@ -1,15 +1,12 @@
 plugins {
     id("com.android.application")
-    // START: FlutterFire Configuration
-    id("com.google.gms.google-services")
-    // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
     namespace = "com.example.mindease_attendance"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36 // plugins (supabase/geolocator/facebook) require 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

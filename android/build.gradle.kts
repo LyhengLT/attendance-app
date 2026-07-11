@@ -15,6 +15,19 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+
+// Force every Android plugin module to compile against SDK 36.
+// Some plugins (e.g. geocoding_android) hardcode an older compileSdk and fail
+// the AAR metadata check. Registered BEFORE evaluationDependsOn below so the
+// afterEvaluate hook is in place before any project is evaluated.
+subprojects {
+    afterEvaluate {
+        extensions.findByName("android")?.let { ext ->
+            (ext as com.android.build.gradle.BaseExtension).compileSdkVersion(36)
+        }
+    }
+}
+
 subprojects {
     project.evaluationDependsOn(":app")
 }

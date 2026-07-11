@@ -14,11 +14,9 @@ dependencies:
   # Backend
   supabase_flutter: ^2.5.6
 
-  # Firebase social auth (Google + Facebook)
-  firebase_core: ^3.6.0
-  firebase_auth: ^5.3.1
+  # Google native sign-in (feeds an ID token into Supabase). Facebook uses
+  # Supabase OAuth directly — no Firebase / flutter_facebook_auth needed.
   google_sign_in: ^6.2.1
-  flutter_facebook_auth: ^7.1.1
 
   # State management
   flutter_riverpod: ^2.5.1

@@ -29,8 +29,17 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>mindease_attendance</title>
+  <title>Attendance Pro</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Google Sign-In (web) client id -->
+  <meta name="google-signin-client_id"
+        content="935733278291-ilnufa6j1q5j7t6ssuqpbv2eao4riqtd.apps.googleusercontent.com">
+
+  <!-- Passkeys Web SDK — required by the passkeys plugin (pulled in by
+       supabase_flutter). Without it the app crashes at startup on web.
+       Loaded synchronously so PasskeyAuthenticator exists before Flutter runs. -->
+  <script src="passkeys/bundle.js"></script>
 </head>
 <body>
   <!--
