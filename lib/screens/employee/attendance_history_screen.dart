@@ -7,7 +7,6 @@ import '../../core/constants.dart';
 import '../../models/attendance_log.dart';
 import '../../providers/attendance_provider.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/status_badge.dart';
 
 class AttendanceHistoryScreen extends ConsumerStatefulWidget {
   const AttendanceHistoryScreen({super.key});

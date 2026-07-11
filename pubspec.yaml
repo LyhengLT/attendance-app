@@ -43,6 +43,9 @@ dependencies:
   # Profile photo picking
   image_picker: ^1.1.2
 
+  # OAuth external browser launch (Facebook)
+  url_launcher: ^6.3.0
+
 dev_dependencies:
   flutter_lints: ^4.0.0
   flutter_test:

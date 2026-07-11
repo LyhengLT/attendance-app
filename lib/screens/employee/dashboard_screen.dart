@@ -68,6 +68,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
       String? reason;
       if (AttendanceController.isLateNow) {
+        if (!mounted) return;
         reason = await showLateReasonSheet(context);
         if (reason == null) {
           setState(() => _busy = false);
@@ -415,7 +416,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       final place = active.location ?? 'Unknown';
       final verified = place.endsWith('✓');
       return row(Icons.location_on_outlined, place.replaceAll(' ✓', ''),
-          verified ? StatusBadgePill(text: 'Verified', color: AppColors.green) : const SizedBox.shrink());
+          verified ? const StatusBadgePill(text: 'Verified', color: AppColors.green) : const SizedBox.shrink());
     }
 
     final locAsync = ref.watch(currentLocationProvider);
@@ -535,7 +536,9 @@ class _CalendarSheet extends StatelessWidget {
     final lateCount = status.values.where((s) => s == 'late').length;
 
     final cells = <Widget>[];
-    for (var i = 0; i < leadingBlanks; i++) cells.add(const SizedBox());
+    for (var i = 0; i < leadingBlanks; i++) {
+      cells.add(const SizedBox());
+    }
     for (var d = 1; d <= daysInMonth; d++) {
       final s = status[d];
       final isToday = d == now.day;

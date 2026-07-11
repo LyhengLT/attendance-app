@@ -54,6 +54,10 @@ class SocialAuthService {
       // needs the permission added to the app; drop it to avoid the greyed-out
       // consent screen. (Enable "Allow users without an email" in Supabase.)
       scopes: 'public_profile',
+      // Open the system browser (Safari) instead of the in-app tab. The in-app
+      // SFSafariViewController throws "Error while launching" and doesn't hand
+      // the deep-link session back reliably on iOS.
+      authScreenLaunchMode: LaunchMode.externalApplication,
     );
   }
 

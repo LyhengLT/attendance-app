@@ -71,18 +71,18 @@ class AdminDashboardScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    const Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
+                          children: [
                             Text('Weekly Volume', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.text)),
                             SizedBox(height: 2),
                             Eyebrow('Employee check-ins'),
                           ],
                         ),
-                        const Icon(Icons.trending_up, color: AppColors.green, size: 20),
+                        Icon(Icons.trending_up, color: AppColors.green, size: 20),
                       ],
                     ),
                     const SizedBox(height: 18),
@@ -169,11 +169,11 @@ class AdminDashboardScreen extends ConsumerWidget {
                     Text('${eff.toStringAsFixed(1)}%',
                         style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
                     const SizedBox(width: 10),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
                       child: Row(children: [
-                        const Icon(Icons.arrow_upward, color: Color(0xFF86EFAC), size: 15),
-                        Text(' on-time', style: TextStyle(color: const Color(0xFF86EFAC), fontWeight: FontWeight.w700, fontSize: 13)),
+                        Icon(Icons.arrow_upward, color: Color(0xFF86EFAC), size: 15),
+                        Text(' on-time', style: TextStyle(color: Color(0xFF86EFAC), fontWeight: FontWeight.w700, fontSize: 13)),
                       ]),
                     ),
                   ],

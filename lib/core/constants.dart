@@ -13,10 +13,11 @@ class AppConstants {
 
   // Office geofence for "Verified" check-in.
   // EDIT these to your real office coordinates (right-click a spot in Google
-  // Maps -> the numbers are lat, lng). Default: Phnom Penh city centre.
-  static const double officeLat = 11.556400;
-  static const double officeLng = 104.928200;
-  static const double officeRadiusMeters = 300; // within this = verified
+  // Maps -> the numbers are lat, lng).
+  // Currently: BELTEI International University, Street 360, BKK3, Phnom Penh.
+  static const double officeLat = 11.547706;
+  static const double officeLng = 104.916847;
+  static const double officeRadiusMeters = 500; // within this = verified
 }
 
 /// "Attendance Pro" light design system — iOS-style, blue accent.
