@@ -42,6 +42,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final goingToLogin = loc == '/login';
       final atSplash = loc == '/';
 
+      // Hold on the splash until its minimum display time elapses.
+      if (atSplash && !ref.read(splashCompleteProvider)) return null;
+
       if (!loggedIn) return goingToLogin ? null : '/login';
 
       final profile = ref.read(profileProvider).valueOrNull;
@@ -67,14 +70,17 @@ class _AuthRefresh extends ChangeNotifier {
   _AuthRefresh(Ref ref) {
     _sub = ref.listen(authStateProvider, (_, __) => notifyListeners());
     _sub2 = ref.listen(profileProvider, (_, __) => notifyListeners());
+    _sub3 = ref.listen(splashCompleteProvider, (_, __) => notifyListeners());
   }
   late final ProviderSubscription _sub;
   late final ProviderSubscription _sub2;
+  late final ProviderSubscription _sub3;
 
   @override
   void dispose() {
     _sub.close();
     _sub2.close();
+    _sub3.close();
     super.dispose();
   }
 }

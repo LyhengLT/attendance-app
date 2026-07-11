@@ -167,7 +167,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onTap: _loading ? null : () => _run(ref.read(socialAuthProvider).signInWithFacebook)),
                       ),
                     ]),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 14),
+                    // Skip login — jump straight in as a guest (demo mode).
+                    TextButton.icon(
+                      onPressed: _loading
+                          ? null
+                          : () => _run(ref.read(authControllerProvider).continueAsGuest),
+                      icon: const Icon(Icons.bolt, size: 20, color: AppColors.textSubtle),
+                      label: const Text('Skip for now — continue as guest',
+                          style: TextStyle(color: AppColors.textSubtle, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    ),
+                    const SizedBox(height: 10),
                     Center(
                       child: GestureDetector(
                         onTap: () => setState(() => _isRegister = !_isRegister),

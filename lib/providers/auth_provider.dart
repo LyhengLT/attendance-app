@@ -7,6 +7,10 @@ import '../models/profile.dart';
 /// Raw Supabase client.
 final supabaseProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
 
+/// Flips to true once the splash screen's minimum display time has elapsed.
+/// The router keeps the user on the splash until this is true.
+final splashCompleteProvider = StateProvider<bool>((ref) => false);
+
 /// Streams auth state changes (login / logout / token refresh).
 /// go_router listens to this to re-run redirects.
 final authStateProvider = StreamProvider<AuthState>((ref) {
@@ -55,6 +59,15 @@ class AuthController {
       email: email.trim(),
       password: password,
       data: {'full_name': fullName.trim(), 'role': 'employee'},
+    );
+  }
+
+  /// "Skip login" — signs in as an anonymous guest so the app is fully usable
+  /// without credentials. Requires Anonymous sign-ins enabled in Supabase
+  /// (Authentication -> Sign In / Providers -> Allow anonymous sign-ins).
+  Future<void> continueAsGuest() async {
+    await _client.auth.signInAnonymously(
+      data: {'full_name': 'Guest User', 'role': 'employee'},
     );
   }
 
