@@ -141,6 +141,7 @@ class RequestHubScreen extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true, // float above the bottom nav bar
       backgroundColor: Colors.transparent,
       builder: (_) => _RequestSheet(type: t),
     );
